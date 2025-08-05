@@ -86,11 +86,12 @@ public class SimpleSecurityHandler implements SOAPHandler<SOAPMessageContext> {
 
                 SOAPPart sp = soapMessage.getSOAPPart();
                 SOAPEnvelope se = sp.getEnvelope();
+                //se.addNamespaceDeclaration(WSSE_PREFIX, WSSE_NS);
                 se.addNamespaceDeclaration(WSSE_PREFIX, WSSE_NS);
                 se.addNamespaceDeclaration(WSU_PREFIX, WSU_NS);
 
                 SOAPElement securityElem = header.addChildElement(WSSE_LN, WSSE_PREFIX);
-                // securityElem.setAttribute("SOAP-ENV:mustUnderstand", "1");
+                securityElem.setAttribute("SOAP-ENV:mustUnderstand", "1");
 
                 SOAPElement usernameTokenElem =
                         securityElem.addChildElement(USERNAME_TOKEN_LN, WSSE_PREFIX);

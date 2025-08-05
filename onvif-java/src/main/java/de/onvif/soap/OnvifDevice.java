@@ -40,7 +40,7 @@ import java.util.concurrent.TimeUnit;
  */
 public class OnvifDevice {
   private static final Logger logger = LoggerFactory.getLogger(OnvifDevice.class);
-  private static final String DEVICE_SERVICE = "/onvif/device_service";
+  private static String DEVICE_SERVICE = "/onvif/device_service";
 
   private final URL url; // Example http://host:port, https://host, http://host, http://ip_address
 
@@ -80,6 +80,19 @@ public class OnvifDevice {
     init();
   }
 
+  /*
+   * @param url is http://host or http://host:port or https://host or https://host:port
+   * @param user     Username you need to login, or "" for none
+   * @param password User's password to login, or "" for none
+   */
+  public OnvifDevice(URL url, String user, String password, String deviceService) throws ConnectException, SOAPException {
+    this.url = cleanURL(url);
+    DEVICE_SERVICE = deviceService;
+    securityHandler =
+            !user.isEmpty() && !password.isEmpty() ? new SimpleSecurityHandler(user, password) : null;
+    init();
+  }
+
   /**
    * Initializes an Onvif device, e.g. a Network Video Transmitter (NVT) with logindata.
    *
@@ -93,9 +106,18 @@ public class OnvifDevice {
   public OnvifDevice(String deviceIp, String user, String password)
           throws ConnectException, SOAPException, MalformedURLException, URISyntaxException {
     this(
-        deviceIp.startsWith("http") ? new URI(deviceIp).toURL() : new URI("http://" + deviceIp).toURL(),
+            (deviceIp.startsWith("http") || deviceIp.startsWith("rtsp")) ? new URI(deviceIp).toURL() : new URI("http://" + deviceIp).toURL(),
         user,
         password);
+  }
+
+  public OnvifDevice(String deviceIp, String user, String password, String deviceService)
+          throws ConnectException, SOAPException, MalformedURLException, URISyntaxException {
+    this(
+            (deviceIp.startsWith("http") || deviceIp.startsWith("rtsp")) ? new URI(deviceIp).toURL() : new URI("http://" + deviceIp).toURL(),
+            user,
+            password,
+            deviceService);
   }
 
   /**
@@ -134,31 +156,47 @@ public class OnvifDevice {
     }
 
     if (capabilities.getMedia() != null && capabilities.getMedia().getXAddr() != null) {
-      this.media = new MediaService().getMediaPort();
-      this.media =
-          getServiceProxy((BindingProvider) media, capabilities.getMedia().getXAddr())
-              .create(Media.class);
+      try {
+        this.media = new MediaService().getMediaPort();
+        this.media =
+                getServiceProxy((BindingProvider) media, capabilities.getMedia().getXAddr())
+                        .create(Media.class);
+      } catch (Exception e) {
+        this.media = null;
+      }
     }
 
     if (capabilities.getPTZ() != null && capabilities.getPTZ().getXAddr() != null) {
-      this.ptz = new PtzService().getPtzPort();
-      this.ptz =
-          getServiceProxy((BindingProvider) ptz, capabilities.getPTZ().getXAddr())
-              .create(PTZ.class);
+      try {
+        this.ptz = new PtzService().getPtzPort();
+        this.ptz =
+                getServiceProxy((BindingProvider) ptz, capabilities.getPTZ().getXAddr())
+                        .create(PTZ.class);
+      } catch (Exception e) {
+        this.ptz = null;
+      }
     }
 
     if (capabilities.getImaging() != null && capabilities.getImaging().getXAddr() != null) {
-      this.imaging = new ImagingService().getImagingPort();
-      this.imaging =
-          getServiceProxy((BindingProvider) imaging, capabilities.getImaging().getXAddr())
-              .create(ImagingPort.class);
+      try {
+        this.imaging = new ImagingService().getImagingPort();
+        this.imaging =
+                getServiceProxy((BindingProvider) imaging, capabilities.getImaging().getXAddr())
+                        .create(ImagingPort.class);
+      } catch (Exception e) {
+        this.imaging = null;
+      }
     }
 
     if (capabilities.getEvents() != null && capabilities.getEvents().getXAddr() != null) {
-      this.events = eventService.getEventPort();
-      this.events =
-          getServiceProxy((BindingProvider) events, capabilities.getEvents().getXAddr())
-              .create(EventPortType.class);
+      try {
+        this.events = eventService.getEventPort();
+        this.events =
+                getServiceProxy((BindingProvider) events, capabilities.getEvents().getXAddr())
+                        .create(EventPortType.class);
+      } catch (Exception e) {
+        this.events = null;
+      }
     }
   }
 
@@ -315,7 +353,12 @@ public class OnvifDevice {
     streamSetup.setTransport(t);
     streamSetup.setStream(StreamType.RTP_UNICAST);
     MediaUri rtsp = media.getStreamUri(streamSetup, profileToken);
+    List<Profile> profiles = media.getProfiles();
+    Profile profile = profiles.get(0);
+    profile.getVideoEncoderConfiguration().getH264();
     return rtsp != null ? rtsp.getUri() : "";
+
+
   }
 
   public static boolean isVerbose() {

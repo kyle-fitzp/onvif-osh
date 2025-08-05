@@ -8,8 +8,7 @@ import jakarta.xml.bind.annotation.XmlSeeAlso;
 import jakarta.xml.bind.annotation.XmlType;
 import org.apache.commons.lang3.builder.ToStringBuilder;
 import org.apache.cxf.xjc.runtime.JAXBToStringStyle;
-import org.onvif.ver10.accesscontrol.wsdl.AccessPointInfoBase;
-import org.onvif.ver10.accesscontrol.wsdl.AreaInfoBase;
+import org.onvif.ver10.doorcontrol.wsdl.DoorInfoBase;
 
 
 /**
@@ -39,8 +38,7 @@ import org.onvif.ver10.accesscontrol.wsdl.AreaInfoBase;
 @XmlAccessorType(XmlAccessType.FIELD)
 @XmlType(name = "DataEntity")
 @XmlSeeAlso({
-    AccessPointInfoBase.class,
-    AreaInfoBase.class
+    DoorInfoBase.class
 })
 public class DataEntity {
 

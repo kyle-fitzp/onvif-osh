@@ -113,7 +113,7 @@
         </executions>
         <dependencies>
           <dependency>
-            <groupId>org.apache.cxf.xjcplugins</groupId>
+              <groupId>org.apache.cxf.xjcplugins</groupId>
             <artifactId>cxf-xjc-boolean</artifactId>
             <version>4.0.2</version>
           </dependency>
